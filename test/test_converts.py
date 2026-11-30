@@ -1,7 +1,7 @@
 import shutil
 import pytest
 from PIL import Image
-from pdfconv.converters import convert_image, convert_text, convert_office
+from pdfconv.converters import convert_file, convert_image, convert_text, convert_office
 
 def test_convert_image_creates_pdf(tmp_path):
     # Create a temporary image file
@@ -67,7 +67,7 @@ def test_convert_office_creates_pdf(tmp_path):
     assert pdf_path.suffix == ".pdf"
     assert pdf_path.read_bytes().startswith(b"%PDF")
 
-def test_convert_office_raises_error_for_missing_soffice(tmp_path):
+def test_convert_office_missing_file_raises(tmp_path):
     with pytest.raises(FileNotFoundError):
         convert_office(tmp_path / "nonexistent.docx", tmp_path / "output")
 
@@ -78,3 +78,25 @@ def test_convert_office_corrupt_file_raises(tmp_path):
 
     with pytest.raises(RuntimeError):
         convert_office(bad_path, tmp_path / "output")
+
+def test_convert_file_txt_creates_pdf(tmp_path):
+    txt_path = tmp_path / "test_file.txt"
+    txt_path.write_text("Zażółć gęślą jaźń", encoding="utf-8")
+
+    out_dir = tmp_path / "output"
+    pdf_path = convert_file(txt_path, out_dir)
+
+    assert pdf_path.exists()
+    assert pdf_path.suffix == ".pdf"
+    assert pdf_path.read_bytes().startswith(b"%PDF")
+
+def test_convert_unsupported_file_type_raises(tmp_path):
+    unsupported_path = tmp_path / "test_file.unsupported"
+    unsupported_path.write_text("This is an unsupported file type.", encoding="utf-8")
+
+    with pytest.raises(ValueError):
+        convert_file(unsupported_path, tmp_path / "output")
+
+def test_convert_file_missing_file_raises(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        convert_file(tmp_path / "nonexistent.txt", tmp_path / "output")

@@ -62,8 +62,22 @@ CONVERTERS = {
     ".png": convert_image,
     ".jpg": convert_image,
     ".jpeg": convert_image,
+    ".bmp": convert_image,
+    ".gif": convert_image,
+    ".tiff": convert_image,
     ".txt": convert_text,
+    ".xml": convert_text,
     ".docx": convert_office,
+    ".doc": convert_office,
+    ".odt": convert_office,
+    ".rtf": convert_office,
+    ".xlsx": convert_office,
+    ".xls": convert_office,
+    ".ods": convert_office,
+    ".pptx": convert_office,
+    ".ppt": convert_office,
+    ".odp": convert_office,
+    ".html": convert_office,
 }
 
 def convert_file(src: Path, out_dir: Path) -> Path:
@@ -71,4 +85,6 @@ def convert_file(src: Path, out_dir: Path) -> Path:
     converter = CONVERTERS.get(suffix)
     if converter is None:
         raise ValueError(f"No converter available for file type '{suffix}'")
+    if not src.exists():
+        raise FileNotFoundError(f"Source file '{src}' does not exist.")
     return converter(src, out_dir)
