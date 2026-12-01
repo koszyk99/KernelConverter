@@ -3,13 +3,13 @@
 requires = ["setuptools >= 68"]
 build-backend = "setuptools.build_meta"
 
-# Thanks dependecies anyone install application will automatically get pillow and reportlab.
+# Thanks dependecies anyone install application will automatically get pillow, reportlab and tkinterdnd2.
 [project]
 name = "pdfconv"
 version = "0.1.0"
 description = "PDF converter"
 requires-python = ">=3.10"
-dependencies = ["pillow", "reportlab"]
+dependencies = ["pillow", "reportlab", "tkinterdnd2"]
 
 # Items intended only for developers.
 # Install them using pip install -e ".[dev]"
