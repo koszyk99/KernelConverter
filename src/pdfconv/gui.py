@@ -1,7 +1,8 @@
 import tkinter as tk
 from pathlib import Path
-from pdfconv.converters import CONVERTERS
+from pdfconv.converters import CONVERTERS, convert_file
 from tkinterdnd2 import DND_FILES, TkinterDnD
+from tkinter import messagebox
 
 def main() -> None:
     root = TkinterDnD.Tk()
@@ -15,6 +16,8 @@ def main() -> None:
     def on_drop(event):
         for raw in root.tk.splitlist(event.data):
             path = Path(raw)
+            if path in files:
+                continue
             if not path.is_file():
                 continue
             if path.suffix.lower() not in CONVERTERS:
@@ -22,12 +25,27 @@ def main() -> None:
             files.append(path)
             listbox.insert("end", path.name)
 
+    def on_convert():
+        if not files:
+            messagebox.showwarning("No files", "Please drop some files to convert.")
+            return
+        errors = []    
+        for src in files:
+            try:
+                convert_file(src, src.parent)
+            except Exception as e:
+                errors.append(f"{src.name}: {e}")
+        if errors:
+            messagebox.showwarning("Conversion Error", "\n".join(errors))
+        else:
+            messagebox.showinfo("Success", f"Successfully converted {len(files)} files.")
+
     label = tk.Label(root, text="Drop zone", font=("Arial", 16))
     label.pack(pady=20)
     label.drop_target_register(DND_FILES)
     label.dnd_bind('<<Drop>>', on_drop)
 
-    convert_button = tk.Button(root, text="Convert PDF", command=lambda: print("Convert button clicked"))
+    convert_button = tk.Button(root, text="Convert PDF", command=on_convert)
     convert_button.pack(pady=10)
 
     exit_button = tk.Button(root, text="Exit", command=root.quit)
