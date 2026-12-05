@@ -1,3 +1,4 @@
+import threading
 import tkinter as tk
 from pathlib import Path
 from pdfconv.converters import CONVERTERS, convert_file
@@ -25,20 +26,30 @@ def main() -> None:
             files.append(path)
             listbox.insert("end", path.name)
 
-    def on_convert():
-        if not files:
-            messagebox.showwarning("No files", "Please drop some files to convert.")
-            return
-        errors = []    
+    def worker(to_convert):
+        erros = []
         for file in files:
             try:
                 convert_file(file, file.parent)
             except Exception as e:
-                errors.append(f"{file.name}: {e}")
-        if errors:
-            messagebox.showwarning("Conversion Error", "\n".join(errors))
+                erros.append(f"Error converting {file.name}: {e}")
+        root.after(0, finish, erros, len(to_convert))    
+
+    def finish(erros, total):
+        convert_button.config(state="normal")
+        status.config(text="Ready")
+        if erros:
+            messagebox.showerror("Conversion Errors", "\n".join(erros))
         else:
-            messagebox.showinfo("Success", f"Successfully converted {len(files)} files.")
+            messagebox.showinfo("Conversion Complete", f"Successfully converted {total} files.")
+
+    def on_convert():
+        if not files:
+            messagebox.showwarning("No Files", "Please drop some PDF files to convert.")
+            return
+        convert_button.config(state="disabled")
+        status.config(text="Converting...")
+        threading.Thread(target=worker, args=(files.copy(),), daemon=True).start()
 
     label = tk.Label(root, text="Drop zone", font=("Arial", 16))
     label.pack(pady=20)
@@ -50,6 +61,9 @@ def main() -> None:
 
     exit_button = tk.Button(root, text="Exit", command=root.quit)
     exit_button.pack(pady=10)
+
+    status = tk.Label(root, text="Ready")
+    status.pack(pady=5)
 
     root.mainloop()
 
