@@ -11,6 +11,7 @@ def main() -> None:
     root.geometry("500x450")
 
     files: list[Path] = []
+    out_var = tk.StringVar(value="")
     listbox = tk.Listbox(root, height=8)
     listbox.pack(fill="both", expand=True, padx=10, pady=10)
 
@@ -31,20 +32,21 @@ def main() -> None:
     def on_drop(event):
         add_path(root.tk.splitlist(event.data))
 
-    def worker(to_convert):
-        erros = []
-        for file in files:
+    def worker(to_convert, out_folder):
+        errors = []
+        for file in to_convert:
+            target_folder = Path(out_folder) if out_folder else file.parent
             try:
-                convert_file(file, file.parent)
+                convert_file(file, target_folder)
             except Exception as e:
-                erros.append(f"Error converting {file.name}: {e}")
-        root.after(0, finish, erros, len(to_convert))    
+                errors.append(f"Error converting {file.name}: {e}")
+        root.after(0, finish, errors, len(to_convert))    
 
-    def finish(erros, total):
+    def finish(errors, total):
         convert_button.config(state="normal")
         status.config(text="Ready")
-        if erros:
-            messagebox.showerror("Conversion Errors", "\n".join(erros))
+        if errors:
+            messagebox.showerror("Conversion Errors", "\n".join(errors))
         else:
             messagebox.showinfo("Conversion Complete", f"Successfully converted {total} files.")
 
@@ -54,7 +56,7 @@ def main() -> None:
             return
         convert_button.config(state="disabled")
         status.config(text="Converting...")
-        threading.Thread(target=worker, args=(files.copy(),), daemon=True).start()
+        threading.Thread(target=worker, args=(list(files), out_var.get()), daemon=True).start()
 
     def on_add():
         paths = filedialog.askopenfilenames(title="Select files")
@@ -63,6 +65,11 @@ def main() -> None:
     def on_clear():
         files.clear()
         listbox.delete(0, "end")
+
+    def on_choose_folder():
+        folder = filedialog.askdirectory(title="Select output folder")
+        if folder:
+            out_var.set(folder)
 
     label = tk.Label(root, text="Drop zone", font=("Arial", 16))
     label.pack(pady=20)
@@ -74,6 +81,12 @@ def main() -> None:
 
     clear_button = tk.Button(root, text="Clear List", command=on_clear)
     clear_button.pack(pady=5)
+
+    out_label = tk.Label(root, textvariable=out_var, fg="gray")
+    out_label.pack()
+
+    folder_button = tk.Button(root, text="Choose Output folder", command=on_choose_folder)
+    folder_button.pack(pady=5)
 
     convert_button = tk.Button(root, text="Convert PDF", command=on_convert)
     convert_button.pack(pady=5)
