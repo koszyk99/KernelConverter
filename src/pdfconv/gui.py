@@ -30,11 +30,11 @@ def main() -> None:
             messagebox.showwarning("No files", "Please drop some files to convert.")
             return
         errors = []    
-        for src in files:
+        for file in files:
             try:
-                convert_file(src, src.parent)
+                convert_file(file, file.parent)
             except Exception as e:
-                errors.append(f"{src.name}: {e}")
+                errors.append(f"{file.name}: {e}")
         if errors:
             messagebox.showwarning("Conversion Error", "\n".join(errors))
         else:
